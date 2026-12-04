@@ -14,7 +14,7 @@ export function SessionProvider({ children }) {
         const response = await fetch('/api/session', { signal: controller.signal });
         if (!response.ok) return;
         const data = await response.json();
-        if (!controller.signal.aborted && data.loggedIn && data.userID) {
+        if (!controller.signal.aborted && data.loggedIn && Number.isInteger(data.userID) && data.userID > 0) {
           setUser({ userID: data.userID, username: data.username });
         }
       } catch (error) {
