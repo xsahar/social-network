@@ -1,3 +1,5 @@
+import { backendUrl } from '@/lib/backend.mjs';
+
 // pages/api/users.js
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -14,8 +16,7 @@ export default async function handler(req, res) {
       params.append('search', search);
     }
     
-    const BACKEND_URL = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8080';
-    const response = await fetch(`${BACKEND_URL}/all-users?${params}`, {
+    const response = await fetch(backendUrl(`/all-users?${params}`), {
       method: 'GET',
       headers: {
         'Cookie': req.headers.cookie || '',

@@ -1,100 +1,52 @@
-import { useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 
-export const useSession = () => {
-  const [session, setSession] = useState({
-    isLoggedIn: false,
-    userID: null,
-    username: null,
-    loading: true
-  });
+const SessionContext = createContext(null);
 
-  const checkSession = useCallback(async () => {
-    try {
-      setSession(prev => ({ ...prev, loading: true }));
-      
-      const response = await fetch('/api/session', {
-        method: 'GET',
-        credentials: 'include'
-      });
-      
-      const data = await response.json();
-      console.log("SESSION CHECK RESPONSE:", data);
-      
-      if (data.loggedIn && typeof data.userID !== "undefined") {
-        setSession({
-          isLoggedIn: true,
-          userID: data.userID,
-          username: data.username,
-          loading: false
-        });
-        
-        // Store in localStorage for persistence
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('username', data.username);
-          window.userID = data.userID;
+export function SessionProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadSession() {
+      try {
+        const response = await fetch('/api/session', { signal: controller.signal });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!controller.signal.aborted && data.loggedIn && data.userID) {
+          setUser({ userID: data.userID, username: data.username });
         }
-      } else {
-        setSession({
-          isLoggedIn: false,
-          userID: null,
-          username: null,
-          loading: false
-        });
+      } catch (error) {
+        if (!controller.signal.aborted) console.error('Session check failed:', error);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
       }
-    } catch (error) {
-      console.error('Session check failed:', error);
-      setSession({
-        isLoggedIn: false,
-        userID: null,
-        username: null,
-        loading: false
-      });
     }
+
+    loadSession();
+    return () => controller.abort();
   }, []);
 
-  const logout = useCallback(async () => {
+  async function logout() {
     try {
-      const response = await fetch('/api/auth/logout', {
-        method: 'POST',
-        credentials: 'include'
-      });
-      
-      const data = await response.json();
-      console.log(data.message);
-      
-      setSession({
-        isLoggedIn: false,
-        userID: null,
-        username: null,
-        loading: false
-      });
-      
-      // Clear localStorage
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('username');
-        window.userID = null;
-      }
-      
+      const response = await fetch('/api/auth/logout', { method: 'POST' });
+      if (!response.ok) return false;
+      setUser(null);
       return true;
     } catch (error) {
       console.error('Logout failed:', error);
       return false;
     }
-  }, []);
+  }
 
-  // Check session on mount
-  useEffect(() => {
-    checkSession();
-  }, [checkSession]);
+  return <SessionContext.Provider value={{ user, loading, logout }}>
+    {children}
+  </SessionContext.Provider>;
+}
 
-  return {
-    user: session.isLoggedIn ? {
-      userID: session.userID,
-      username: session.username
-    } : null,
-    loading: session.loading,
-    session,
-    checkSession,
-    logout
-  };
-};
+export function useSession() {
+  const session = useContext(SessionContext);
+  if (!session) throw new Error('useSession must be used within SessionProvider');
+  return session;
+}

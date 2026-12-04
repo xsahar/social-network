@@ -1,6 +1,6 @@
 import "@/styles/index.css";
 import { WebSocketProvider } from '../contexts/WebSocketContext';
-import { useSession } from '../hooks/useSession';
+import { SessionProvider, useSession } from '../hooks/useSession';
 
 function AppContent({ Component, pageProps }) {
   const { user } = useSession();
@@ -13,5 +13,9 @@ function AppContent({ Component, pageProps }) {
 }
 
 export default function App(props) {
-  return <AppContent {...props} />;
+  return (
+    <SessionProvider>
+      <AppContent {...props} />
+    </SessionProvider>
+  );
 }

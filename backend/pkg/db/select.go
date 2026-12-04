@@ -4,8 +4,6 @@ import (
 	"database/sql"
 	"fmt"
 	"time"
-
-	_ "modernc.org/sqlite"
 )
 
 func GetAllUserNames(db *sql.DB) ([]string, error) {

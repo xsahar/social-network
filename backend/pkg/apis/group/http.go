@@ -4,10 +4,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
-	"os"
-	"path/filepath"
+	"socialnetwork/pkg/uploads"
 	"strconv"
 	"strings"
 	"time"
@@ -1008,30 +1006,9 @@ func AddGroupPostComment(db *sql.DB, hub *chat.Hub, w http.ResponseWriter, r *ht
 		return
 	}
 
-	// Handle optional image/GIF upload
-	imgOrgif := ""
-	file, header, err := r.FormFile("imgOrgif")
-	if err == nil && header != nil && header.Filename != "" {
-		defer file.Close()
-		ext := strings.ToLower(filepath.Ext(header.Filename))
-		if ext != ".gif" && ext != ".png" && ext != ".jpg" && ext != ".jpeg" {
-			http.Error(w, "Image must be a GIF, PNG, or JPG.", http.StatusBadRequest)
-			return
-		}
-		uploadDir := "../frontend-next/public/img/group_comments"
-		_ = os.MkdirAll(uploadDir, os.ModePerm)
-		fname := strings.ReplaceAll(header.Filename, " ", "-")
-		dstFile, err := os.Create(filepath.Join(uploadDir, fname))
-		if err != nil {
-			http.Error(w, "Server error", http.StatusInternalServerError)
-			return
-		}
-		defer dstFile.Close()
-		if _, err := io.Copy(dstFile, file); err != nil {
-			http.Error(w, "Server error", http.StatusInternalServerError)
-			return
-		}
-		imgOrgif = "/img/group_comments/" + fname
+	imgOrgif, ok := uploads.SaveImage(w, r, "imgOrgif", "group_comments")
+	if !ok {
+		return
 	}
 
 	commentID, createdAt, err := database.InsertGroupPostComment(db, groupPostID, userID, content, imgOrgif)
@@ -1196,30 +1173,9 @@ func CreateGroupPost(db *sql.DB, hub *chat.Hub, w http.ResponseWriter, r *http.R
 		return
 	}
 
-	// Handle optional image/GIF upload
-	imgOrgif := ""
-	file, header, err := r.FormFile("imgOrgif")
-	if err == nil && header != nil && header.Filename != "" {
-		defer file.Close()
-		ext := strings.ToLower(filepath.Ext(header.Filename))
-		if ext != ".gif" && ext != ".png" && ext != ".jpg" && ext != ".jpeg" {
-			http.Error(w, "Image must be a GIF, PNG, or JPG.", http.StatusBadRequest)
-			return
-		}
-		uploadDir := "../frontend-next/public/img/group_posts"
-		_ = os.MkdirAll(uploadDir, os.ModePerm)
-		fname := strings.ReplaceAll(header.Filename, " ", "-")
-		dstFile, err := os.Create(filepath.Join(uploadDir, fname))
-		if err != nil {
-			http.Error(w, "Server error", http.StatusInternalServerError)
-			return
-		}
-		defer dstFile.Close()
-		if _, err := io.Copy(dstFile, file); err != nil {
-			http.Error(w, "Server error", http.StatusInternalServerError)
-			return
-		}
-		imgOrgif = "/img/group_posts/" + fname
+	imgOrgif, ok := uploads.SaveImage(w, r, "imgOrgif", "group_posts")
+	if !ok {
+		return
 	}
 
 	// Insert post with image path

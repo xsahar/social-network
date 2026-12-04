@@ -1,3 +1,5 @@
+import { backendUrl } from '@/lib/backend.mjs';
+
 // pages/api/user-followers.js
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -6,7 +8,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const response = await fetch('http://localhost:8080/get-followers', {
+    const response = await fetch(backendUrl('/get-followers'), {
       method: 'GET',
       headers: {
         'Cookie': req.headers.cookie || '',

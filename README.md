@@ -12,7 +12,7 @@ The project includes Dockerfiles and `docker-compose.yml` to run the two service
 1. Build and start services:
 
 ```bash
-docker-compose up -d --build
+docker compose up -d --build
 ```
 
 2. Open the frontend in your browser:
@@ -21,7 +21,7 @@ docker-compose up -d --build
 http://localhost:3000
 ```
 
-The backend listens on port 8080 and serves APIs and static assets for the frontend.
+Open the app on port 3000. Next.js forwards API and WebSocket traffic to Go inside Docker.
 
 ## Run locally without Docker
 
@@ -37,11 +37,11 @@ Start the frontend:
 bash front.sh
 ```
 
-By default the frontend expects the backend at `http://localhost:8080`. When running in Docker Compose the frontend is configured to use the `backend` service address via `BACKEND_URL` / `NEXT_PUBLIC_BACKEND_URL`.
+The Next.js server connects to Go at `http://localhost:8080` by default. Set `PORT` on the Go server and `BACKEND_URL` on Next.js to use a different address. For a production build, set `BACKEND_URL` for both `npm run build` and `npm run start` because Next.js saves its proxy routes at build time.
 
 ## Database & Migrations
 
-- SQLite database file: `backend/data/socialnetwork.db` (created at runtime).
+- Locally, Go stores the SQLite database and uploaded images in `backend/data/`. Docker Compose uses `./data/` on the host for both. Next.js serves the bundled images and forwards requests for new uploads to Go.
 - Migrations live at `backend/pkg/db/migrations/sqlite` and are applied automatically by the backend on startup using `github.com/golang-migrate/migrate/v4`.
 
 
@@ -65,7 +65,7 @@ By default the frontend expects the backend at `http://localhost:8080`. When run
 
 ## Prerequisites
 
-- Go (for backend, optional if using Docker)
+- Go 1.23 and a C compiler such as GCC (for the SQLite driver when running without Docker)
 - Node.js / npm (for frontend, optional if using Docker)
 - Docker & Docker Compose (recommended)
 - sqlite3 (optional, for inspecting DB)

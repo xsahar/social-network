@@ -5,14 +5,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"strconv"
+	"net/url"
+	"strings"
 	"sync"
 	"time"
 
 	database "socialnetwork/pkg/db"
 
 	"github.com/gorilla/websocket"
-	_ "modernc.org/sqlite"
 )
 
 type Frontend struct {
@@ -53,7 +53,19 @@ type Hub struct {
 }
 
 var upgrader = websocket.Upgrader{
-	CheckOrigin: func(r *http.Request) bool { return true },
+	CheckOrigin: func(r *http.Request) bool {
+		origin := r.Header.Get("Origin")
+		if origin == "" {
+			return true
+		}
+		requestOrigin, err := url.Parse(origin)
+		if err != nil || requestOrigin.Host == "" {
+			return false
+		}
+		// Next's proxy sets X-Forwarded-Host to the original browser host.
+		return strings.EqualFold(requestOrigin.Host, r.Host) ||
+			strings.EqualFold(requestOrigin.Host, r.Header.Get("X-Forwarded-Host"))
+	},
 }
 
 func NewHub(db *sql.DB) *Hub {
@@ -80,7 +92,9 @@ func (h *Hub) Run() {
 
 		case client := <-h.Offline:
 			h.Mutex.Lock()
-			delete(h.Clients, client.UserID)
+			if h.Clients[client.UserID] == client {
+				delete(h.Clients, client.UserID)
+			}
 			h.Mutex.Unlock()
 
 			// Broadcast updated online users list to all clients
@@ -161,22 +175,7 @@ func chatKey(a, b int) string {
 	return fmt.Sprintf("%d-%d", b, a)
 }
 
-func ServeWs(hub *Hub, w http.ResponseWriter, r *http.Request) {
-	fmt.Printf("[WebSocket] ServeWs called from %s\n", r.RemoteAddr)
-	fmt.Printf("[WebSocket] Request URL: %s\n", r.URL.String())
-	fmt.Printf("[WebSocket] Request Headers: %v\n", r.Header)
-
-	userIDStr := r.URL.Query().Get("user_id")
-	fmt.Printf("[WebSocket] userIDStr from query: '%s'\n", userIDStr)
-
-	userID, err := strconv.Atoi(userIDStr)
-	if err != nil || userID <= 0 {
-		fmt.Printf("[WebSocket] Invalid user ID: userIDStr='%s', err=%v, userID=%d\n", userIDStr, err, userID)
-		http.Error(w, "Invalid user ID", http.StatusBadRequest)
-		return
-	}
-
-	fmt.Printf("[WebSocket] Valid userID: %d, attempting upgrade\n", userID)
+func ServeWs(hub *Hub, w http.ResponseWriter, r *http.Request, userID int) {
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
 		fmt.Printf("[WebSocket] Upgrade Error: %v\n", err)
@@ -208,6 +207,8 @@ func (c *Client) readPump(hub *Hub) {
 		if err := json.Unmarshal(data, &msg); err != nil {
 			continue
 		}
+
+		msg.From = c.UserID
 
 		// Handle request for online users list
 		if msg.Type == "get_online_users" {
@@ -241,8 +242,8 @@ func (c *Client) readPump(hub *Hub) {
 			if msg.Type == "group_message" {
 				// 1) Save to DB
 				if err := hub.saveGroupMessageToDB(msg); err != nil {
-					// optional: log but don't break fan-out
 					fmt.Println("saveGroupMessageToDB error:", err)
+					continue
 				}
 			}
 

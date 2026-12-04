@@ -1,3 +1,5 @@
+import { backendUrl } from '@/lib/backend.mjs';
+
 // pages/api/groups/respond-request.js
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -19,9 +21,8 @@ export default async function handler(req, res) {
     // Convert action to status format expected by backend
     const status = action === 'accept' ? 'accepted' : 'declined';
 
-    const BACKEND_URL = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8080';
 
-    const response = await fetch(`${BACKEND_URL}/respond-join-request`, {
+    const response = await fetch(backendUrl('/respond-join-request'), {
       method: 'POST',
       headers: {
         'Cookie': req.headers.cookie || '',

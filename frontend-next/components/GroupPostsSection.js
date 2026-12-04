@@ -77,7 +77,7 @@ export default function GroupPostsSection({ groupId, user }) {
       setLoadingPosts(true);
       console.log('Fetching group posts for groupId:', groupId);
       
-      const response = await fetch(`http://localhost:8080/groups/${groupId}/posts`, {
+      const response = await fetch(`/api/groups/${groupId}/posts`, {
         method: 'GET',
         credentials: 'include'
       });
@@ -136,7 +136,7 @@ export default function GroupPostsSection({ groupId, user }) {
         console.log('FormData entry:', pair[0], '=', pair[1]);
       }
       
-      const response = await fetch('http://localhost:8080/groups/create-post', {
+      const response = await fetch('/backend/groups/create-post', {
         method: 'POST',
         body: formData,
         credentials: 'include'
@@ -159,7 +159,7 @@ export default function GroupPostsSection({ groupId, user }) {
 
   const handleLike = async (postId) => {
     try {
-      const response = await fetch(`http://localhost:8080/groups/likes?groupId=${groupId}&postId=${postId}`, {
+      const response = await fetch(`/backend/groups/likes?groupId=${groupId}&postId=${postId}`, {
         method: 'POST',
         credentials: 'include'
       });
@@ -187,7 +187,7 @@ export default function GroupPostsSection({ groupId, user }) {
 
   const handleDislike = async (postId) => {
     try {
-      const response = await fetch(`http://localhost:8080/groups/dislikes?groupId=${groupId}&postId=${postId}`, {
+      const response = await fetch(`/backend/groups/dislikes?groupId=${groupId}&postId=${postId}`, {
         method: 'POST',
         credentials: 'include'
       });

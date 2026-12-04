@@ -73,10 +73,9 @@ export const WebSocketProvider = ({ children, userID }) => {
       socketRef.current.close();
     }
 
-    const url = `ws://localhost:8080/ws?user_id=${userId}`;
-    console.log('[WebSocket] Connecting to:', url);
-    
-      const socket = new WebSocket(url);
+    const url = new URL('/ws', window.location.href);
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+    const socket = new WebSocket(url);
     
     socket.onopen = () => {
       console.log('[WebSocket] Connected successfully');
@@ -91,6 +90,7 @@ export const WebSocketProvider = ({ children, userID }) => {
     };
     
     socket.onclose = (event) => {
+      if (socketRef.current !== socket) return;
       console.log('[WebSocket] Connection closed:', event.code, event.reason);
       setConnected(false);
       socketRef.current = null; // Clear the ref
@@ -308,8 +308,10 @@ export const WebSocketProvider = ({ children, userID }) => {
       reconnectTimeoutRef.current = null;
     }
     if (socketRef.current) {
-      socketRef.current.close(1000, 'User logout');
+      const socket = socketRef.current;
       socketRef.current = null;
+      socket.onclose = null;
+      socket.close(1000, 'Session ended');
     }
     setConnected(false);
     setMessages([]);
@@ -317,33 +319,11 @@ export const WebSocketProvider = ({ children, userID }) => {
     setNotifications([]);
   }, []);
 
-  // Connect when userID changes - ONLY ONCE per userID
   useEffect(() => {
-    if (!userID) {
-      console.log('[WebSocketProvider] No userID, skipping connection');
-      return;
-    }
-
-    // Check if already connected for this user
-    if (socketRef.current) {
-      const state = socketRef.current.readyState;
-      if (state === WebSocket.OPEN || state === WebSocket.CONNECTING) {
-        console.log('[WebSocketProvider] Already connected, skipping');
-        return;
-      }
-    }
-
-    console.log('[WebSocketProvider] Connecting for userID:', userID);
+    if (!userID) return;
     connectWebSocket(userID);
-    
-    return () => {
-      // Only clear reconnect timeout, don't close connection on component updates
-      if (reconnectTimeoutRef.current) {
-        clearTimeout(reconnectTimeoutRef.current);
-        reconnectTimeoutRef.current = null;
-      }
-    };
-  }, [userID, connectWebSocket]); // Keep connectWebSocket for initial connection only
+    return disconnect;
+  }, [userID, connectWebSocket, disconnect]);
 
   const value = {
     connected,
@@ -351,8 +331,6 @@ export const WebSocketProvider = ({ children, userID }) => {
     onlineUsers,
     notifications,
     sendMessage,
-    disconnect,
-    reconnect: () => connectWebSocket(userID),
     subscribe,
     // Clear all notifications (client-side)
     clearNotifications: () => setNotifications([]),

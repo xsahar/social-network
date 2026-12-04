@@ -1,3 +1,5 @@
+import { backendUrl } from '@/lib/backend.mjs';
+
 // pages/api/comments/[postId].js
 export default async function handler(req, res) {
   const { postId } = req.query;
@@ -8,7 +10,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const response = await fetch(`http://localhost:8080/comments?post_id=${postId}`, {
+    const response = await fetch(backendUrl(`/comments?post_id=${postId}`), {
       method: 'GET',
       headers: {
         'Cookie': req.headers.cookie || '',

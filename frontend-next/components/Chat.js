@@ -31,7 +31,7 @@ const Chat = ({ isOpen, onClose, chatWith, userID }) => {
     const fetchChatHistory = async () => {
       setIsLoadingHistory(true);
       try {
-        const response = await fetch(`http://localhost:8080/get-chat-history?user_id=${chatWith.id}`, {
+        const response = await fetch(`/backend/get-chat-history?user_id=${chatWith.id}`, {
           credentials: 'include',
         });
 
