@@ -39,10 +39,6 @@
     const filteredNotifications = (notifications || []).filter(n => allowedNotificationTypes.includes(n.type));
     const latest = filteredNotifications.length > 0 ? filteredNotifications[filteredNotifications.length - 1] : null;
 
-    const bellBg = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
-
-    // const bellBg = latest ? (bellColorByType[latest.type] || '#ffd700') : '#ffd700';
-
     const renderNotification = (n, idx) => {
       const titleMap = {
         'group_join_request': 'Group join request',
@@ -339,8 +335,14 @@
 
     return (
     <div className="notifications-wrapper" ref={wrapperRef}>
-            <button className="notif-btn" onClick={() => setVisible(v => !v)} style={{ position: 'relative' }}>
-              <span className="bell" style={{ color: '#fff', background: bellBg }}>🔔
+            <button
+              type="button"
+              className="notif-btn"
+              onClick={() => setVisible(v => !v)}
+              aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
+              aria-expanded={visible}
+            >
+              <span className="bell" aria-hidden="true">🔔
                 {latest && <span className="inbell-text">{(latest.Username || latest.username || '').slice(0,2)}</span>}
               </span>
               {unreadCount > 0 && <span className="badge">{unreadCount}</span>}
@@ -370,8 +372,8 @@
         <style jsx>{`
           .notifications-wrapper { position: relative; display: inline-block; }
           .notif-btn { background: transparent; border: none; cursor: pointer; font-size: 18px; display:flex; align-items:center; gap:6px; position:relative }
-          .bell { color: #fff; padding: 6px; border-radius: 50%; width:40px; height:40px; display:flex; align-items:center; justify-content:center; position:relative; font-size:18px }
-          .inbell-text { position:absolute; bottom:2px; right:2px; font-size:10px; color:#fff; background:rgba(0,0,0,0.15); padding:1px 4px; border-radius:3px }
+          .bell { background: var(--social-accent-soft); padding: 6px; border-radius: 50%; width:40px; height:40px; display:flex; align-items:center; justify-content:center; position:relative; font-size:18px }
+          .inbell-text { position:absolute; bottom:2px; right:2px; font-size:10px; color:#fff; background:var(--social-accent); padding:1px 4px; border-radius:3px }
           .badge { position: absolute; top: -6px; right: -6px; background: #d9534f; color: white; border-radius: 50%; padding: 4px 6px; font-size: 11px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center }
 
           /* Panel container: use subtle background and internal padding so cards stand out */
@@ -415,7 +417,7 @@
           .notification-item:hover { background:#fafafa; transform: translateY(-1px); transition: all 120ms ease }
 
           @media (max-width: 640px) {
-            .notif-dropdown { right: 8px; left: 8px; width: auto }
+            .notif-dropdown { position: fixed; top: 58px; right: 12px; left: 12px; width: auto }
           }
         `}</style>
 

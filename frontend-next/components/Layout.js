@@ -1,108 +1,68 @@
-import { useSession } from '../hooks/useSession';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { useSession } from '../hooks/useSession';
 import Notifications from './Notifications';
 
-const Layout = ({ children }) => {
+const navigation = [
+  { label: 'Posts', href: '/posts' },
+  { label: 'Groups', href: '/groups' },
+  { label: 'Find people', href: '/users' },
+  { label: 'Profile', href: '/myProfile' },
+];
+
+export default function Layout({ children }) {
   const { user, loading, logout } = useSession();
   const router = useRouter();
 
-  const handleLogout = async () => {
-    const success = await logout();
-    if (success) {
-      router.push('/login');
-    }
-  };
-
-  const navigateTo = (path) => {
-    router.push(path);
-  };
+  async function handleLogout() {
+    if (await logout()) router.push('/login');
+  }
 
   if (loading) {
     return (
       <div className="loading-container">
-        <div className="loading-text">Loading...</div>
+        <div className="loading-text" role="status">Loading…</div>
       </div>
     );
   }
 
   return (
     <div className="layout-container">
-      {/* Navigation Bar */}
-      <nav className="navbar">
-        <div className="nav-container">
-          <div className="nav-logo">
-            <Link href="/">
-              SocialNet
-            </Link>
-          </div>
-          
-          <div className="nav-menu">
-            {!user ? (
+      <header className="social-nav">
+        <div className="social-nav-inner">
+          <Link className="social-brand" href="/">
+            <span className="social-brand-mark" aria-hidden="true">S</span>
+            SocialNet
+          </Link>
+
+          {user && (
+            <nav className="social-nav-links" aria-label="Main">
+              {navigation.map(({ href, label }) => (
+                <Link key={href} href={href} aria-current={router.pathname === href ? 'page' : undefined}>
+                  {label}
+                </Link>
+              ))}
+            </nav>
+          )}
+
+          <div className="social-nav-account">
+            {user ? (
               <>
-                <button 
-                  onClick={() => navigateTo('/login')} 
-                  className="nav-link"
-                >
-                  Log In
-                </button>
-                <button 
-                  onClick={() => navigateTo('/signUp')} 
-                  className="nav-link"
-                >
-                  Sign Up
-                </button>
+                <Notifications />
+                {user.username && <span className="social-nav-name">{user.username}</span>}
+                <button className="social-nav-signout" type="button" onClick={handleLogout}>Sign out</button>
               </>
             ) : (
               <>
-                <button 
-                  onClick={() => navigateTo('/posts')} 
-                  className="nav-link"
-                >
-                  Posts
-                </button>
-                <button 
-                  onClick={() => navigateTo('/groups')} 
-                  className="nav-link"
-                >
-                  Groups
-                </button>
-                <button 
-                  onClick={() => navigateTo('/users')} 
-                  className="nav-link"
-                >
-                  Find Users
-                </button>
-                <button 
-                  onClick={() => navigateTo('/myProfile')} 
-                  className="nav-link"
-                >
-                  Profile
-                </button>
-                
-                {/* User Menu */}
-                <div className="nav-user-menu">
-                  <Notifications />
-                  <span className="nav-welcome">Welcome, {user.username}</span>
-                  <button
-                    onClick={handleLogout}
-                    className="logout-btn"
-                  >
-                    Logout
-                  </button>
-                </div>
+                <Link className="social-nav-signin" href="/login">Sign in</Link>
+                <Link className="social-button" href="/signUp">Sign up</Link>
               </>
             )}
           </div>
         </div>
-      </nav>
+      </header>
 
-      {/* Main Content */}
-      <main className="main-content">
-        {children}
-      </main>
+      <main className="main-content">{children}</main>
     </div>
   );
-};
-
-export default Layout;
+}
