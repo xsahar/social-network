@@ -11,6 +11,7 @@
 @import './components.css';      /* Common UI Components */
 @import './modern-buttons.css';  /* Button System */
 @import './forms.css';          /* Form Controls */
+@import './auth.css';           /* Sign-in and registration */
 @import './cards.css';          /* Card Components */
 
 /* Feature Components */

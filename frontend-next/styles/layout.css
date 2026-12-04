@@ -7,11 +7,9 @@
 /* Layout Container */
 .layout-container {
   min-height: 100vh;
-  background: radial-gradient(ellipse at top, rgba(102, 126, 234, 0.15) 0%, transparent 50%),
-             radial-gradient(ellipse at bottom, rgba(168, 237, 234, 0.15) 0%, transparent 50%),
-             linear-gradient(135deg, #f8fafc 0%, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%, #f8fafc 100%);
+  background: var(--social-canvas);
   position: relative;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* Main Content */
