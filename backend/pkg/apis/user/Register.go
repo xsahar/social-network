@@ -166,61 +166,6 @@ func ValidateUser(username, email, password, fname, lname, age, gender string, d
 	return true, 0
 }
 
-func ValidateLog(userOremail, password string, db *sql.DB) (bool, int) {
-	if userOremail == "" || password == "" {
-		return false, 1
-	}
-
-	if !checkIfUsernameExists(db, userOremail) && !checkIfEmaileExists(db, userOremail) {
-		return false, 2
-	}
-
-	pass, err := GetUserPassword(db, userOremail)
-	if err != nil {
-		return false, 4
-	}
-
-	err = bcrypt.CompareHashAndPassword([]byte(pass), []byte(password)) //check if both are similar
-	if err != nil {
-		return false, 3
-	}
-
-	return true, 0
-}
-
-func GetUserPassword(db *sql.DB, userOremail string) (string, error) {
-	isUsername := checkIfUsernameExists(db, userOremail)
-	isEmail := checkIfEmaileExists(db, userOremail)
-
-	if isUsername {
-		query := `SELECT password FROM users WHERE username = ?`
-		var pass string
-		err := db.QueryRow(query, userOremail).Scan(&pass)
-		if err != nil {
-			if err == sql.ErrNoRows {
-				// No rows found for the given username
-				return "", nil
-			}
-			return "", err
-		}
-		return pass, nil
-	} else if isEmail {
-		email := strings.ToLower(userOremail)
-		query := `SELECT password FROM users WHERE email = ?`
-		var pass string
-		err := db.QueryRow(query, email).Scan(&pass)
-		if err != nil {
-			if err == sql.ErrNoRows {
-				// No rows found for the given username
-				return "", nil
-			}
-			return "", err
-		}
-		return pass, nil
-	}
-	return "", nil
-}
-
 func ValidateEmailFormat(email string) bool {
 	emailRegex := regexp.MustCompile(`^(?i)([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})$`)
 
@@ -263,9 +208,10 @@ func ValidateSession(db *sql.DB, r *http.Request) (int, bool) {
 
 	var userID int
 	var expiresAt time.Time
-	query := `SELECT user_id, expires_at FROM sessions WHERE token = ?`
+	query := `SELECT u.id, s.expires_at FROM sessions s
+		JOIN users u ON u.id = s.user_id WHERE s.token = ?`
 	err = db.QueryRow(query, cookie.Value).Scan(&userID, &expiresAt)
-	if err != nil || time.Now().After(expiresAt) {
+	if err != nil || userID <= 0 || time.Now().After(expiresAt) {
 		return 0, false // Session expired or not found
 	}
 

@@ -10,6 +10,7 @@ import (
 	database "socialnetwork/pkg/db"
 
 	"github.com/google/uuid"
+	"golang.org/x/crypto/bcrypt"
 )
 
 // Session structure
@@ -35,8 +36,8 @@ func Login(db *sql.DB, w http.ResponseWriter, r *http.Request) {
 		}
 
 		// Validate login
-		valid, errorNum := ValidateLog(credentials.UserOremail, credentials.Password, db)
-		if !valid {
+		userID, errorNum := authenticateLogin(db, credentials.UserOremail, credentials.Password)
+		if errorNum != 0 {
 			var errorMessage string
 			switch errorNum {
 			case 1:
@@ -55,14 +56,6 @@ func Login(db *sql.DB, w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusUnauthorized)
 			json.NewEncoder(w).Encode(response)
-			return
-		}
-
-		//  Get user ID
-		userID, err := database.GetUserID(db, credentials.UserOremail)
-		if err != nil {
-			fmt.Println(" Error getting user ID:", err)
-			http.Error(w, "Internal server error", http.StatusInternalServerError)
 			return
 		}
 
@@ -110,6 +103,30 @@ func Login(db *sql.DB, w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		json.NewEncoder(w).Encode(response)
 	}
+}
+
+// authenticateLogin verifies the password and returns the ID from the same account.
+func authenticateLogin(db *sql.DB, identifier, password string) (int, int) {
+	if identifier == "" || password == "" {
+		return 0, 1
+	}
+	// If an identifier is both a username and an email, prefer the username.
+	const query = `SELECT id, password FROM users
+		WHERE username = ? OR email = ? COLLATE NOCASE
+		ORDER BY (username = ?) DESC LIMIT 1`
+	var id int
+	var hash string
+	err := db.QueryRow(query, identifier, identifier, identifier).Scan(&id, &hash)
+	switch {
+	case err == sql.ErrNoRows:
+		return 0, 2
+	case err != nil:
+		return 0, 4
+	}
+	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) != nil {
+		return 0, 3
+	}
+	return id, 0
 }
 
 const sessionCookieName = "session_token"
