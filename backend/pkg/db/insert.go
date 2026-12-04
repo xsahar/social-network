@@ -4,8 +4,6 @@ import (
 	"database/sql"
 	"fmt"
 	"time"
-
-	_ "modernc.org/sqlite"
 )
 
 func InsertUser(db *sql.DB, username, nickname, email, fname, lname, age, gender, password, bio, avatar, dateOfBirth string) (int64, error) {

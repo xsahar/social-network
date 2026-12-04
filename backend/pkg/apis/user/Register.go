@@ -4,13 +4,11 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
-	"os"
-	"path/filepath"
 	"regexp"
 	database "socialnetwork/pkg/db"
+	"socialnetwork/pkg/uploads"
 	"strconv"
 	"strings"
 	"time"
@@ -60,51 +58,11 @@ func Register(db *sql.DB, w http.ResponseWriter, r *http.Request) {
 	bio := r.FormValue("bio")                 // optional
 	dateOfBirth := r.FormValue("dateOfBirth") // optional
 
-	// Optional avatar
-	avatarURL := ""
-	file, header, err := r.FormFile("avatarInput")
-	if err != nil && err != http.ErrMissingFile {
-		http.Error(w, "error reading avatar", http.StatusBadRequest)
+	avatarURL, ok := uploads.SaveImage(w, r, "avatarInput", "avatars")
+	if !ok {
 		return
 	}
-	if err == nil && header != nil && header.Filename != "" {
-		defer file.Close()
-		base := filepath.Base(strings.ReplaceAll(header.Filename, " ", "-"))
-		ext := strings.ToLower(filepath.Ext(base))
-		if ext != ".png" && ext != ".jpg" && ext != ".jpeg" {
-			http.Error(w, "Image must be a PNG or JPG.", http.StatusBadRequest)
-			return
-		}
-
-		uploadDir := filepath.Join("..", "frontend-next", "public", "img", "avatars")
-		if err := os.MkdirAll(uploadDir, os.ModePerm); err != nil {
-			log.Println("avatar save: MkdirAll error:", err)
-			http.Error(w, "could not save avatar", http.StatusInternalServerError)
-			return
-		}
-
-		stamp := time.Now().UTC().Format("20060102T150405")
-		nameNoExt := strings.TrimSuffix(base, ext)
-		finalName := fmt.Sprintf("%s_%s%s", nameNoExt, stamp, ext)
-
-		dstPath := filepath.Join(uploadDir, finalName)
-		dst, err := os.Create(dstPath)
-		if err != nil {
-			log.Println("avatar save: Create error:", err)
-			http.Error(w, "could not save avatar", http.StatusInternalServerError)
-			return
-		}
-		defer dst.Close()
-
-		if _, err := io.Copy(dst, file); err != nil {
-			log.Println("avatar save: Copy error:", err)
-			http.Error(w, "could not save avatar", http.StatusInternalServerError)
-			return
-		}
-		avatarURL = "/img/avatars/" + finalName
-	}
 	if avatarURL == "" {
-		// ensure a safe default (DB default only applies if column omitted)
 		avatarURL = "/img/avatars/images.png"
 	}
 
@@ -298,7 +256,7 @@ func CheckIfPassValid(pass string) bool {
 }
 
 func ValidateSession(db *sql.DB, r *http.Request) (int, bool) {
-	cookie, err := r.Cookie("session_token")
+	cookie, err := r.Cookie(sessionCookieName)
 	if err != nil {
 		return 0, false // No session found
 	}

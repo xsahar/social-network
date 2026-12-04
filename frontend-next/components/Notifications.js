@@ -271,7 +271,7 @@
             setLoading(false);
             return;
           }
-          const resp = await fetch(`http://localhost:8080/groups/events/vote?event_id=${eventId}&choice=${choice}`, {
+          const resp = await fetch(`/backend/groups/events/vote?event_id=${eventId}&choice=${choice}`, {
             method: 'POST',
             credentials: 'include'
           });

@@ -1,3 +1,5 @@
+import { backendUrl } from '@/lib/backend.mjs';
+
 // pages/api/comment.js
 export const config = {
   api: {
@@ -31,8 +33,7 @@ export default async function handler(req, res) {
       headers['Content-Length'] = req.headers['content-length'];
     }
 
-    const BACKEND_URL = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8080';
-    const response = await fetch(`${BACKEND_URL}/create-comment`, {
+    const response = await fetch(backendUrl('/create-comment'), {
       method: 'POST',
       body: buffer,
       headers: headers,

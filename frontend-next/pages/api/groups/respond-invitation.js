@@ -1,3 +1,5 @@
+import { backendUrl } from '@/lib/backend.mjs';
+
 // pages/api/groups/respond-invitation.js
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -11,7 +13,6 @@ export default async function handler(req, res) {
     const rawAction = (req.body?.action || req.body?.Action || req.body?.status || '').toString().toLowerCase();
   let invitation_id = Number(rawId || 0);
   const action = rawAction;
-  const BACKEND_URL = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8080';
 
     if (!action || !['accept', 'decline'].includes(action)) {
       return res.status(400).json({ error: 'Invalid action' });
@@ -28,7 +29,7 @@ export default async function handler(req, res) {
         const gid = req.body?.group_id || req.body?.GroupID || req.body?.groupId || req.body?.group || null;
         const inviter = req.body?.inviter_id || req.body?.InviterID || req.body?.inviterId || req.body?.from || req.body?.From || null;
 
-        const invResp = await fetch(`${BACKEND_URL}/get-received-invitations`, {
+        const invResp = await fetch(backendUrl('/get-received-invitations'), {
           method: 'GET',
           headers: { 'Cookie': req.headers.cookie || '' },
         });
@@ -56,7 +57,7 @@ export default async function handler(req, res) {
     // Convert action to status format expected by backend
     const status = action === 'accept' ? 'accepted' : 'declined';
 
-    const response = await fetch(`${BACKEND_URL}/respond-group-invitation`, {
+    const response = await fetch(backendUrl('/respond-group-invitation'), {
       method: 'POST',
       headers: {
         'Cookie': req.headers.cookie || '',

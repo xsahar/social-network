@@ -34,12 +34,6 @@ func ConnectWeb(db *sql.DB) {
 	chatHub := chat.NewHub(db)
 	go chatHub.Run()
 
-	// // Optionally clear all tables if needed
-	// if err := clearAllTables(db); err != nil {
-	// 	fmt.Println("Error clearing tables:", err)
-	// 	return
-	// }
-
 	http.HandleFunc("/api/follow", cor.WithCORS(func(w http.ResponseWriter, r *http.Request) {
 		// 1) Authentication
 		userID, ok := u.ValidateSession(db, r)
@@ -1074,35 +1068,17 @@ func ConnectWeb(db *sql.DB) {
 	}))
 
 	http.HandleFunc("/logout", cor.WithCORS(func(w http.ResponseWriter, r *http.Request) {
-		cookie := &http.Cookie{
-			Name:     "session_token",
-			Value:    "",
-			Expires:  time.Now().Add(-1 * time.Hour), // Expire immediately
-			HttpOnly: true,
-			Path:     "/",
-			Domain:   "localhost",
-		}
-		http.SetCookie(w, cookie)
-
-		cookie, err := r.Cookie("session_token")
-		cookieINT, _ := strconv.Atoi(cookie.Value)
-		if err == nil {
-			// Call a function to delete the session from the database
-			err := database.DeleteSession(db, cookieINT)
-			if err != nil {
-				fmt.Println(" Error deleting session:", err)
-				e.ErrorHandler(w, r, 500)
-			}
-		}
-
-		response := map[string]string{"message": "Logged out successfully"}
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(response)
+		u.Logout(db, w, r)
 	}))
 
 	// WebSocket endpoint (chatHub already initialized at the top of ConnectWeb)
 	http.HandleFunc("/ws", cor.WithCORS(func(w http.ResponseWriter, r *http.Request) {
-		chat.ServeWs(chatHub, w, r)
+		userID, loggedIn := u.ValidateSession(db, r)
+		if !loggedIn {
+			http.Error(w, "Unauthorized", http.StatusUnauthorized)
+			return
+		}
+		chat.ServeWs(chatHub, w, r, userID)
 	}))
 
 	http.HandleFunc("/messages", cor.WithCORS(func(w http.ResponseWriter, r *http.Request) {
@@ -1304,53 +1280,6 @@ func ConnectWeb(db *sql.DB) {
 		}
 		e.ErrorHandler(w, r, num)
 	}))
-
-	fmt.Println("Listening on: http://localhost:8080/")
-	if err := http.ListenAndServe("0.0.0.0:8080", nil); err != nil {
-		fmt.Println("Error starting server:", err)
-	}
-}
-
-func clearAllTables(db *sql.DB) error {
-	tables, err := getTableNames(db)
-	if err != nil {
-		return err
-	}
-
-	for _, table := range tables {
-		query := `DELETE FROM ` + table
-		_, err := db.Exec(query)
-		if err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
-func getTableNames(db *sql.DB) ([]string, error) {
-	query := `SELECT name FROM sqlite_master WHERE type='table'`
-	rows, err := db.Query(query)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var tables []string
-	for rows.Next() {
-		var tableName string
-		if err := rows.Scan(&tableName); err != nil {
-			return nil, err
-		}
-		tables = append(tables, tableName)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	fmt.Println(tables)
-
-	return tables, nil
 }
 
 func ensureEventPollTables(db *sql.DB, hub *chat.Hub) error {

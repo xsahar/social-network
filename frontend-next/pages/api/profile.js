@@ -1,7 +1,9 @@
+import { backendUrl } from '@/lib/backend.mjs';
+
 // pages/api/profile.js
 export default async function handler(req, res) {
   try {
-    const response = await fetch('http://localhost:8080/profile/complete', {
+    const response = await fetch(backendUrl('/profile/complete'), {
       method: 'GET',
       headers: {
         'Cookie': req.headers.cookie || '',

@@ -1,3 +1,5 @@
+import { backendUrl } from '@/lib/backend.mjs';
+
 // pages/api/create-group.js
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -6,7 +8,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const response = await fetch('http://localhost:8080/create-group', {
+    const response = await fetch(backendUrl('/create-group'), {
       method: 'POST',
       body: JSON.stringify(req.body),
       headers: {

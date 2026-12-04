@@ -1,14 +1,10 @@
 import { useSession } from '../hooks/useSession';
-import { useWebSocketContext } from '../contexts/WebSocketContext';
-import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import Notifications from './Notifications';
 
 const Layout = ({ children }) => {
   const { user, loading, logout } = useSession();
-  const { onlineUsers, connected } = useWebSocketContext();
-  const [showNotifications, setShowNotifications] = useState(false);
   const router = useRouter();
 
   const handleLogout = async () => {
@@ -65,12 +61,6 @@ const Layout = ({ children }) => {
                 >
                   Posts
                 </button>
-                {/* <button 
-                  onClick={() => navigateTo('/createPost')} 
-                  className="nav-link"
-                >
-                  Create Post
-                </button> */}
                 <button 
                   onClick={() => navigateTo('/groups')} 
                   className="nav-link"

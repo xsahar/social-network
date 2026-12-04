@@ -100,17 +100,7 @@ func Login(db *sql.DB, w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		//  Set session token as a cookie
-		// For local development explicitly set Domain to localhost to avoid host mismatches
-		cookie := &http.Cookie{
-			Name:     "session_token",
-			Value:    sessionToken,
-			Expires:  expiresAt,
-			HttpOnly: true,
-			Path:     "/",
-			Domain:   "localhost",
-		}
-		http.SetCookie(w, cookie)
+		writeSessionCookie(w, r, sessionToken, expiresAt, 0)
 
 		fmt.Println(" Login successful for User ID:", userID)
 
@@ -120,4 +110,35 @@ func Login(db *sql.DB, w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		json.NewEncoder(w).Encode(response)
 	}
+}
+
+const sessionCookieName = "session_token"
+
+func writeSessionCookie(w http.ResponseWriter, r *http.Request, token string, expiresAt time.Time, maxAge int) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     sessionCookieName,
+		Value:    token,
+		Expires:  expiresAt,
+		MaxAge:   maxAge,
+		HttpOnly: true,
+		Path:     "/",
+		SameSite: http.SameSiteLaxMode,
+		Secure:   r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https",
+	})
+}
+
+func Logout(db *sql.DB, w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if cookie, err := r.Cookie(sessionCookieName); err == nil {
+		if err := database.DeleteSessionByToken(db, cookie.Value); err != nil {
+			http.Error(w, "Could not log out", http.StatusInternalServerError)
+			return
+		}
+	}
+	writeSessionCookie(w, r, "", time.Unix(1, 0), -1)
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]string{"message": "Logged out successfully"})
 }

@@ -1,3 +1,5 @@
+import { backendUrl } from '@/lib/backend.mjs';
+
 // pages/api/group-details/[id].js
 export default async function handler(req, res) {
   const { id } = req.query;
@@ -8,8 +10,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const BACKEND_URL = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8080';
-    const response = await fetch(`${BACKEND_URL}/group-details/${id}`, {
+    const response = await fetch(backendUrl(`/group-details/${id}`), {
       method: 'GET',
       headers: {
         'Cookie': req.headers.cookie || '',

@@ -4,11 +4,9 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
-	"os"
-	"path/filepath"
+	"socialnetwork/pkg/uploads"
 	"strconv"
 	"strings"
 	"time"
@@ -236,101 +234,12 @@ func UpdateProfileHandler(db *sql.DB, w http.ResponseWriter, r *http.Request, cu
 	if formValues["resetAvatar"] == "true" {
 		avatarURL = "/img/avatars/images.png"
 	} else if strings.Contains(contentType, "multipart/form-data") {
-		// Only try to read form file if content-type is multipart
-		file, header, err := r.FormFile("avatarInput")
-		if err != nil {
-			if err == http.ErrMissingFile {
-				// no file provided - that's fine
-				fmt.Println("[UpdateProfile] No avatar file provided")
-			} else {
-				fmt.Println("[UpdateProfile] FormFile error:", err)
-				http.Error(w, "error reading avatar: "+err.Error(), http.StatusInternalServerError)
-				return
-			}
+		avatar, ok := uploads.SaveImage(w, r, "avatarInput", "avatars")
+		if !ok {
+			return
 		}
-		if err == nil && header.Filename != "" {
-			defer file.Close()
-
-			// Read a small header to detect MIME
-			// Prefer the Content-Type provided in the multipart header (browsers set this).
-			// Fall back to content sniffing only if the header is absent.
-			headerMime := ""
-			if header != nil {
-				headerMime = header.Header.Get("Content-Type")
-			}
-			// Read up to 512 bytes for detection if needed
-			head := make([]byte, 512)
-			n, _ := file.Read(head)
-			detected := http.DetectContentType(head[:n])
-			// reset
-			if _, err := file.Seek(0, io.SeekStart); err != nil {
-				http.Error(w, "could not read avatar", http.StatusInternalServerError)
-				return
-			}
-			mime := headerMime
-			if mime == "" {
-				mime = detected
-			}
-			fmt.Println("[UpdateProfile] header mime:", headerMime, "detected:", detected, "using:", mime)
-			if !strings.HasPrefix(mime, "image/") {
-				http.Error(w, "Uploaded file is not an image", http.StatusBadRequest)
-				return
-			}
-
-			// Save into Next.js public dir — prefer STATIC_DIR when provided so the
-			// backend can be started from different working directories.
-			staticDir := os.Getenv("STATIC_DIR")
-			var uploadDir string
-			if staticDir != "" {
-				uploadDir = filepath.Join(staticDir, "public", "img", "avatars")
-			} else {
-				uploadDir = filepath.Join("..", "frontend-next", "public", "img", "avatars")
-			}
-			if err := os.MkdirAll(uploadDir, 0o755); err != nil {
-				log.Println("avatar save: MkdirAll error:", err)
-				http.Error(w, "could not save avatar", http.StatusInternalServerError)
-				return
-			}
-
-			base := filepath.Base(strings.ReplaceAll(header.Filename, " ", "-"))
-			ext := strings.ToLower(filepath.Ext(base))
-			if ext == "" {
-				// derive from MIME if missing (support common image types)
-				switch mime {
-				case "image/png":
-					ext = ".png"
-				case "image/jpeg":
-					ext = ".jpg"
-				case "image/gif":
-					ext = ".gif"
-				case "image/webp":
-					ext = ".webp"
-				default:
-					// fallback to jpg if unknown image subtype
-					ext = ".jpg"
-				}
-			}
-			stamp := time.Now().UTC().Format("20060102T150405")
-			nameNoExt := strings.TrimSuffix(base, ext)
-			finalName := fmt.Sprintf("%s_%s%s", nameNoExt, stamp, ext)
-
-			dstPath := filepath.Join(uploadDir, finalName)
-			dst, err := os.Create(dstPath)
-			if err != nil {
-				log.Println("avatar save: Create error:", err)
-				http.Error(w, "could not save avatar", http.StatusInternalServerError)
-				return
-			}
-			defer dst.Close()
-
-			copied, err := io.Copy(dst, file)
-			if err != nil {
-				log.Println("avatar save: Copy error:", err)
-				http.Error(w, "could not save avatar", http.StatusInternalServerError)
-				return
-			}
-			fmt.Println("[UpdateProfile] avatar saved:", dstPath, "bytesCopied:", copied)
-			avatarURL = "/img/avatars/" + finalName
+		if avatar != "" {
+			avatarURL = avatar
 		}
 	}
 

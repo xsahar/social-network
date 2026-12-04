@@ -1,3 +1,5 @@
+import { backendUrl } from '@/lib/backend.mjs';
+
 export default async function handler(req, res) {
   if (req.method === 'POST') {
     try {
@@ -9,8 +11,7 @@ export default async function handler(req, res) {
       formData.append('title', title);
       formData.append('content', content);
 
-      const BACKEND_URL = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8080';
-      const response = await fetch(`${BACKEND_URL}/groups/create-post`, {
+      const response = await fetch(backendUrl('/groups/create-post'), {
         method: 'POST',
         headers: {
           'Cookie': req.headers.cookie || ''

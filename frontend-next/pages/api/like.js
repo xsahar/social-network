@@ -1,3 +1,5 @@
+import { backendUrl } from '@/lib/backend.mjs';
+
 // pages/api/like.js
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -6,8 +8,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const BACKEND_URL = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8080';
-    const response = await fetch(`${BACKEND_URL}/likeDislikePost`, {
+    const response = await fetch(backendUrl('/likeDislikePost'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

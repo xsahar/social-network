@@ -1,3 +1,5 @@
+import { backendUrl } from '@/lib/backend.mjs';
+
 // pages/api/user-groups.js
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -6,8 +8,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const BACKEND_URL = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8080';
-    const response = await fetch(`${BACKEND_URL}/get-user-groups`, {
+    const response = await fetch(backendUrl('/get-user-groups'), {
       method: 'GET',
       headers: {
         'Cookie': req.headers.cookie || '',

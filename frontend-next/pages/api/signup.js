@@ -1,3 +1,5 @@
+import { backendUrl } from '@/lib/backend.mjs';
+
 // pages/api/signup.js
 export const config = {
   api: {
@@ -32,9 +34,8 @@ export default async function handler(req, res) {
     }
 
     // Determine backend URL from env
-    const BACKEND_URL = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8080';
     // Forward the request to the backend
-    const response = await fetch(`${BACKEND_URL}/signup`, {
+    const response = await fetch(backendUrl('/signup'), {
       method: 'POST',
       body: buffer,
       headers: headers,

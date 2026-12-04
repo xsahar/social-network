@@ -4,11 +4,9 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
-	"os"
-	"path/filepath"
+	"socialnetwork/pkg/uploads"
 	"strconv"
 	"strings"
 	"time"
@@ -62,65 +60,8 @@ func CreatePost(db *sql.DB, hub *chat.Hub, w http.ResponseWriter, r *http.Reques
 		privacyLevel = 0 // Default to public
 	}
 
-	// 4) handle optional image upload
-	imgOrGif := ""
-	file, header, err := r.FormFile("imgOrgif")
-	if err == nil {
-		defer file.Close()
-
-		// sanitize extension
-		ext := strings.ToLower(filepath.Ext(header.Filename))
-		if ext != ".gif" && ext != ".png" && ext != ".jpg" && ext != ".jpeg" {
-			http.Error(w, "Image must be a GIF, PNG, or JPG.", http.StatusBadRequest)
-			return
-		}
-
-		// determine upload directory from STATIC_DIR if present so backend can be run
-		// from repo root or backend/ without breaking paths
-		staticDir := os.Getenv("STATIC_DIR")
-		uploadDir := ""
-		if staticDir != "" {
-			uploadDir = filepath.Join(staticDir, "public", "img", "posts")
-		} else {
-			// fallback to original relative path
-			uploadDir = filepath.Join("..", "frontend-next", "public", "img", "posts")
-		}
-		if err := os.MkdirAll(uploadDir, 0o755); err != nil {
-			log.Println("mkdir error:", err)
-			http.Error(w, "Server error", http.StatusInternalServerError)
-			return
-		}
-
-		// generate a safe, timestamped filename to avoid collisions and missing-dir issues
-		base := filepath.Base(strings.ReplaceAll(header.Filename, " ", "-"))
-		ext = strings.ToLower(filepath.Ext(base))
-		nameNoExt := strings.TrimSuffix(base, ext)
-		if ext == "" {
-			// fallback to .jpg if extension missing
-			ext = ".jpg"
-		}
-		stamp := time.Now().UTC().Format("20060102T150405")
-		finalName := fmt.Sprintf("%s_%s%s", nameNoExt, stamp, ext)
-
-		dstPath := filepath.Join(uploadDir, finalName)
-		dstFile, err := os.Create(dstPath)
-		if err != nil {
-			log.Println("file create error:", err)
-			http.Error(w, "Server error", http.StatusInternalServerError)
-			return
-		}
-		defer dstFile.Close()
-
-		if _, err := io.Copy(dstFile, file); err != nil {
-			log.Println("file copy error:", err)
-			http.Error(w, "Server error", http.StatusInternalServerError)
-			return
-		}
-
-		// this is the URL your frontend can use to display the image
-		imgOrGif = "/img/posts/" + finalName
-	} else if err != http.ErrMissingFile {
-		http.Error(w, "Error reading uploaded file", http.StatusBadRequest)
+	imgOrGif, ok := uploads.SaveImage(w, r, "imgOrgif", "posts")
+	if !ok {
 		return
 	}
 

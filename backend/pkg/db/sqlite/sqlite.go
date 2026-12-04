@@ -2,35 +2,34 @@ package sqlite
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"log"
 
 	"github.com/golang-migrate/migrate/v4"
-	_ "github.com/golang-migrate/migrate/v4/database/sqlite"
+	_ "github.com/golang-migrate/migrate/v4/database/sqlite3"
 	_ "github.com/golang-migrate/migrate/v4/source/file"
-	_ "modernc.org/sqlite"
+	_ "github.com/mattn/go-sqlite3"
 )
 
 func ConnectAndMigrate(dbPath, migrationsPath string) (*sql.DB, error) {
-	db, err := sql.Open("sqlite", dbPath)
+	m, err := migrate.New("file://"+migrationsPath, "sqlite3://"+dbPath)
 	if err != nil {
-		return nil, fmt.Errorf("failed to open DB: %v", err)
+		return nil, fmt.Errorf("initialize migrations: %w", err)
+	}
+	defer m.Close()
+	if err := m.Up(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
+		return nil, fmt.Errorf("apply migrations: %w", err)
 	}
 
-	dbURL := fmt.Sprintf("sqlite://%s", dbPath)
-	sourceURL := fmt.Sprintf("file://%s", migrationsPath)
-
-	m, err := migrate.New(sourceURL, dbURL)
+	db, err := sql.Open("sqlite3", dbPath)
 	if err != nil {
-		log.Printf("sourceURL = %s", sourceURL)
-		log.Printf("dbURL = %s", dbURL)
-		return nil, fmt.Errorf("migration init error: %v", err)
+		return nil, fmt.Errorf("open database: %w", err)
 	}
-
-	if err := m.Up(); err != nil && err != migrate.ErrNoChange {
-		return nil, fmt.Errorf("migration failed: %v", err)
+	if err := db.Ping(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("connect to database: %w", err)
 	}
-
-	log.Println("✅ Migrations applied successfully")
+	log.Println("SQLite migrations are up to date")
 	return db, nil
 }

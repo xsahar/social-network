@@ -1,3 +1,5 @@
+import { backendUrl } from '@/lib/backend.mjs';
+
 // pages/api/leave-group.js
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -6,7 +8,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const response = await fetch('http://localhost:8080/leave-group', {
+    const response = await fetch(backendUrl('/leave-group'), {
       method: 'POST',
       body: JSON.stringify(req.body),
       headers: {

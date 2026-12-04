@@ -1,3 +1,5 @@
+import { backendUrl } from '@/lib/backend.mjs';
+
 // pages/api/handle-follow-request.js
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -14,8 +16,7 @@ export default async function handler(req, res) {
       action: rawAction,
     };
 
-    const BACKEND_URL = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8080';
-    const response = await fetch(`${BACKEND_URL}/handle-follow-request`, {
+    const response = await fetch(backendUrl('/handle-follow-request'), {
       method: 'POST',
       headers: {
         'Cookie': req.headers.cookie || '',

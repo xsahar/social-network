@@ -1,3 +1,5 @@
+import { backendUrl } from '@/lib/backend.mjs';
+
 // pages/api/update-profile.js
 export const config = {
   api: {
@@ -31,9 +33,8 @@ export default async function handler(req, res) {
       headers['Content-Length'] = req.headers['content-length'];
     }
 
-    const BACKEND_URL = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8080';
     // Forward the request to the backend
-    const response = await fetch(`${BACKEND_URL}/update-profile`, {
+    const response = await fetch(backendUrl('/update-profile'), {
       method: 'POST',
       body: buffer,
       headers: headers,

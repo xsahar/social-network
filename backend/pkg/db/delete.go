@@ -3,8 +3,6 @@ package database
 import (
 	"database/sql"
 	"fmt"
-
-	_ "modernc.org/sqlite"
 )
 
 func DeleteUser(db *sql.DB, username string) error {
@@ -50,5 +48,10 @@ func DeleteSession(db *sql.DB, sessionID int) error {
 	if err != nil {
 		fmt.Println(" Error deleting session:", err)
 	}
+	return err
+}
+
+func DeleteSessionByToken(db *sql.DB, token string) error {
+	_, err := db.Exec("DELETE FROM sessions WHERE token = ?", token)
 	return err
 }

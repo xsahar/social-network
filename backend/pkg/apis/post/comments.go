@@ -4,13 +4,9 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"io"
-	"log"
 	"net/http"
-	"os"
-	"path/filepath"
+	"socialnetwork/pkg/uploads"
 	"strconv"
-	"strings"
 	"time"
 
 	"socialnetwork/pkg/apis/chat"
@@ -87,39 +83,9 @@ func CreateComment(db *sql.DB, hub *chat.Hub, w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	// 4) handle optional image upload
-	imgOrGif := ""
-	file, header, err := r.FormFile("imgOrgif")
-	if err == nil {
-		defer file.Close()
-
-		// sanitize extension
-		ext := strings.ToLower(filepath.Ext(header.Filename))
-		if ext != ".gif" && ext != ".png" && ext != ".jpg" && ext != ".jpeg" {
-			http.Error(w, "Image must be a GIF, PNG, or JPG.", http.StatusBadRequest)
-			return
-		}
-
-		// generate a safe filename
-		fname := strings.ReplaceAll(header.Filename, " ", "-")
-		dstFile, err := os.Create("../frontend-next/public/img/comments/" + fname)
-		if err != nil {
-			log.Println("file create error:", err)
-			http.Error(w, "Server error", http.StatusInternalServerError)
-			return
-		}
-		defer dstFile.Close()
-
-		if _, err := io.Copy(dstFile, file); err != nil {
-			log.Println("file copy error:", err)
-			http.Error(w, "Server error", http.StatusInternalServerError)
-			return
-		}
-
-		// this is the URL your frontend can use to display the image
-		imgOrGif = "/img/comments/" + fname
-	} else if err != http.ErrMissingFile {
-		imgOrGif = "" // no file uploaded, set to empty string
+	imgOrGif, ok := uploads.SaveImage(w, r, "imgOrgif", "comments")
+	if !ok {
+		return
 	}
 
 	if content == "" && imgOrGif == "" {
